@@ -37,3 +37,8 @@ build/
 
 ### Mac OS ###
 .DS_Store
+rush-hour.log
+*.mv.db
+*.trace.db
+proba.txt
+saved_game.txt

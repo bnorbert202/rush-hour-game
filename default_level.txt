@@ -1,0 +1,11 @@
+# Alapértelmezett kétszemélyes Rush Hour pálya (6x12)
+# A = Humán játékos célautója (cél: jobb szél, 2-es sor)
+# B = AI ellenfél célautója (cél: bal szél, 3-as sor)
+A,2,1,2,HORIZONTAL
+B,3,9,2,HORIZONTAL
+C,1,4,3,VERTICAL
+D,0,6,3,VERTICAL
+E,2,7,2,VERTICAL
+F,4,2,2,HORIZONTAL
+G,0,2,2,VERTICAL
+H,3,5,2,VERTICAL

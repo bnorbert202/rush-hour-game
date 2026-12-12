@@ -1,48 +1,73 @@
 package hu.jatek;
 
+/**
+ * A játékszabályok és a járműmozgások érvényességének ellenőrzéséért felelős osztály.
+ */
 public class MovementValidator {
 
-    // Végigellenőrzi a lépés szabályosságát; ha bármi gond van, kivételt dob a pontos okkal
-    public static void validateMove(Move move, GameBoard board) throws MovementValidatorException {
+    /**
+     * Ellenőrzi, hogy a megadott lépés szabályos-e az aktuális játéktáblán.
+     *
+     * @param board az aktuális játéktábla
+     * @param move  a tervezett lépés
+     * @throws MovementValidatorException ha a lépés bármelyik játékszabályt sérti
+     */
+    public void validate(GameBoard board, Move move) throws MovementValidatorException {
+        if (board == null || move == null || move.getVehicle() == null) {
+            throw new MovementValidatorException("Érvénytelen lépés vagy üres tábla/jármű.");
+        }
+
         Vehicle vehicle = move.getVehicle();
-        Orientation orientation = vehicle.getOrientation();
+        int startRow = vehicle.getRow();
+        int startCol = vehicle.getCol();
+        int targetRow = move.getTargetRow();
+        int targetCol = move.getTargetCol();
+        int length = vehicle.getLength();
 
-        // Vízszintes jármű csak oszlopot válthat, függőleges csak sort
-        if (orientation == Orientation.HORIZONTAL && move.getTargetRow() != vehicle.getRow()) {
-            throw new MovementValidatorException("Horizontal vehicle cannot move vertically!");
-        }
-        if (orientation == Orientation.VERTICAL && move.getTargetCol() != vehicle.getCol()) {
-            throw new MovementValidatorException("Vertical vehicle cannot move horizontally!");
+        if (startRow == targetRow && startCol == targetCol) {
+            throw new MovementValidatorException("A jármű már ezen a pozíción áll.");
         }
 
-        // Kiszámoljuk a teljes szakaszt a régi és az új pozíció között, hogy az átugrást is kiszűrjük
-        int minPos, maxPos;
-        if (orientation == Orientation.HORIZONTAL) {
-            int currentStart = vehicle.getCol();
-            int targetStart = move.getTargetCol();
-            minPos = Math.min(currentStart, targetStart);
-            maxPos = Math.max(currentStart, targetStart) + vehicle.getLength() - 1;
+        // Iránytartás és átlós mozgás tiltása
+        if (vehicle.getOrientation() == Orientation.HORIZONTAL) {
+            if (targetRow != startRow) {
+                throw new MovementValidatorException(
+                        "A vízszintes (HORIZONTAL) jármű csak soron belül mozoghat!");
+            }
+            if (targetCol < 0 || targetCol + length > board.getCols()) {
+                throw new MovementValidatorException("A lépés kilóg a játéktábláról!");
+            }
         } else {
-            int currentStart = vehicle.getRow();
-            int targetStart = move.getTargetRow();
-            minPos = Math.min(currentStart, targetStart);
-            maxPos = Math.max(currentStart, targetStart) + vehicle.getLength() - 1;
+            if (targetCol != startCol) {
+                throw new MovementValidatorException(
+                        "A függőleges (VERTICAL) jármű csak oszlopon belül mozoghat!");
+            }
+            if (targetRow < 0 || targetRow + length > board.getRows()) {
+                throw new MovementValidatorException("A lépés kilóg a játéktábláról!");
+            }
         }
 
-        // Ne lógjon ki a jármű eleje vagy vége a 6x6-os tábláról
-        int maxLimit = (orientation == Orientation.HORIZONTAL) ? board.getCols() : board.getRows();
-        if (minPos < 0 || maxPos >= maxLimit) {
-            throw new MovementValidatorException("Move goes out of board boundaries!");
-        }
+        // Útvonalon lévő összes köztes és célmező ellenőrzése (átugrás és ütközés tiltása)
+        char[][] grid = board.getOccupancyGrid();
+        char ownSymbol = vehicle.getId().charAt(0);
 
-        // Végignézzük az érintett mezőket: ha van ott valami, ami nem saját maga, akkor ütközés történt
-        String[][] map = board.buildOccupiedMap();
-        for (int p = minPos; p <= maxPos; p++) {
-            int r = (orientation == Orientation.HORIZONTAL) ? vehicle.getRow() : p;
-            int c = (orientation == Orientation.HORIZONTAL) ? p : vehicle.getCol();
-
-            if (map[r][c] != null && !map[r][c].equals(vehicle.getId())) {
-                throw new MovementValidatorException("Collision detected with vehicle: " + map[r][c]);
+        if (vehicle.getOrientation() == Orientation.HORIZONTAL) {
+            int minCol = Math.min(startCol, targetCol);
+            int maxCol = Math.max(startCol, targetCol) + length - 1;
+            for (int c = minCol; c <= maxCol; c++) {
+                if (grid[startRow][c] != '.' && grid[startRow][c] != ownSymbol) {
+                    throw new MovementValidatorException(
+                            "Ütközés! Útban van egy másik jármű (" + grid[startRow][c] + ").");
+                }
+            }
+        } else {
+            int minRow = Math.min(startRow, targetRow);
+            int maxRow = Math.max(startRow, targetRow) + length - 1;
+            for (int r = minRow; r <= maxRow; r++) {
+                if (grid[r][startCol] != '.' && grid[r][startCol] != ownSymbol) {
+                    throw new MovementValidatorException(
+                            "Ütközés! Útban van egy másik jármű (" + grid[r][startCol] + ").");
+                }
             }
         }
     }

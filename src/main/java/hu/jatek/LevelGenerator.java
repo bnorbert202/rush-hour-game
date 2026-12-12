@@ -1,169 +1,95 @@
 package hu.jatek;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Random;
 
+/**
+ * Kétszemélyes (6x12) és egyedi nehézségű pályák előállításáért felelős osztály.
+ */
 public class LevelGenerator {
 
     private static final Random RANDOM = new Random();
 
-    // Sorsol egyet a 6 előre összerakott, biztosan megoldható pálya közül
-    public static GameBoard getRandomPresetLevel() {
-        int levelIndex = RANDOM.nextInt(6) + 1;
-        System.out.println(">> Selected preset level: #" + levelIndex);
-        return getPresetLevel(levelIndex);
+    /**
+     * Alapértelmezett kétszemélyes pálya (akkor használjuk, ha nincs külső bemeneti fájl).
+     *
+     * @return a kiindulási járművek listája
+     */
+    public static List<Vehicle> getDefaultTwoPlayerVehicles() {
+        List<Vehicle> list = new ArrayList<>();
+        list.add(new Vehicle("A", 2, 1, 2, Orientation.HORIZONTAL));
+        list.add(new Vehicle("B", 3, 9, 2, Orientation.HORIZONTAL));
+        list.add(new Vehicle("C", 1, 4, 3, Orientation.VERTICAL));
+        list.add(new Vehicle("D", 0, 6, 3, Orientation.VERTICAL));
+        list.add(new Vehicle("E", 2, 7, 2, Orientation.VERTICAL));
+        list.add(new Vehicle("F", 4, 2, 2, Orientation.HORIZONTAL));
+        list.add(new Vehicle("G", 0, 2, 2, Orientation.VERTICAL));
+        list.add(new Vehicle("H", 3, 5, 2, Orientation.VERTICAL));
+        return list;
     }
 
-    // Nehézségi szint alapján ad vissza pályát (1: Easy, 2: Medium, 3: Hard, 4: Impossible)
-    public static GameBoard getLevelByDifficulty(int difficulty) {
-        return switch (difficulty) {
-            case 1 -> {
-                int level = RANDOM.nextBoolean() ? 1 : 2;
-                System.out.println(">> Difficulty: EASY (Preset #" + level + ")");
-                yield getPresetLevel(level);
-            }
-            case 2 -> {
-                int level = RANDOM.nextBoolean() ? 3 : 4;
-                System.out.println(">> Difficulty: MEDIUM (Preset #" + level + ")");
-                yield getPresetLevel(level);
-            }
-            case 3 -> {
-                int level = RANDOM.nextBoolean() ? 5 : 6;
-                System.out.println(">> Difficulty: HARD (Preset #" + level + ")");
-                yield getPresetLevel(level);
-            }
-            default -> {
-                System.out.println(">> Difficulty: IMPOSSIBLE (Maximum traffic jam!)");
-                yield generateImpossibleLevel();
-            }
+    /**
+     * Nehézségi szint (1-4) alapján generál garantáltan ütközésmentes 6x12-es pályát.
+     *
+     * @param difficulty 1 = Easy, 2 = Medium, 3 = Hard, 4 = Impossible
+     * @return a generált GameBoard
+     */
+    public static GameBoard generateByDifficulty(int difficulty) {
+        int extraObstacles = switch (difficulty) {
+            case 1 -> 2;
+            case 2 -> 5;
+            case 3 -> 8;
+            default -> 11;
         };
-    }
 
-    // Kézzel megtervezett pályák különböző nehézségi szintekkel
-    public static GameBoard getPresetLevel(int levelNumber) {
-        GameBoard board = new GameBoard(6, 6);
+        List<Vehicle> vehicles = new ArrayList<>();
+        vehicles.add(new Vehicle("A", 2, 1, 2, Orientation.HORIZONTAL));
+        vehicles.add(new Vehicle("B", 3, 9, 2, Orientation.HORIZONTAL));
+        // Alap akadályok a két sáv között
+        vehicles.add(new Vehicle("C", 1, 5, 3, Orientation.VERTICAL));
+        vehicles.add(new Vehicle("D", 2, 7, 3, Orientation.VERTICAL));
 
-        switch (levelNumber) {
-            case 1 -> {
-                board.addVehicle(new Vehicle("X", 2, Orientation.HORIZONTAL, 2, 1));
-                board.addVehicle(new Vehicle("A", 3, Orientation.VERTICAL, 0, 0));
-                board.addVehicle(new Vehicle("B", 2, Orientation.HORIZONTAL, 0, 1));
-                board.addVehicle(new Vehicle("C", 3, Orientation.VERTICAL, 1, 3));
-                board.addVehicle(new Vehicle("D", 2, Orientation.HORIZONTAL, 4, 2));
-                board.addVehicle(new Vehicle("E", 2, Orientation.VERTICAL, 4, 5));
-            }
-            case 2 -> {
-                board.addVehicle(new Vehicle("X", 2, Orientation.HORIZONTAL, 2, 0));
-                board.addVehicle(new Vehicle("A", 3, Orientation.VERTICAL, 0, 2));
-                board.addVehicle(new Vehicle("B", 2, Orientation.VERTICAL, 1, 4));
-                board.addVehicle(new Vehicle("C", 2, Orientation.HORIZONTAL, 3, 3));
-                board.addVehicle(new Vehicle("D", 3, Orientation.HORIZONTAL, 5, 1));
-                board.addVehicle(new Vehicle("E", 2, Orientation.VERTICAL, 3, 0));
-            }
-            case 3 -> {
-                board.addVehicle(new Vehicle("X", 2, Orientation.HORIZONTAL, 2, 1));
-                board.addVehicle(new Vehicle("A", 2, Orientation.VERTICAL, 0, 0));
-                board.addVehicle(new Vehicle("B", 3, Orientation.HORIZONTAL, 0, 2));
-                board.addVehicle(new Vehicle("C", 2, Orientation.VERTICAL, 1, 3));
-                board.addVehicle(new Vehicle("D", 2, Orientation.VERTICAL, 1, 5));
-                board.addVehicle(new Vehicle("E", 2, Orientation.HORIZONTAL, 3, 1));
-                board.addVehicle(new Vehicle("F", 3, Orientation.HORIZONTAL, 4, 2));
-                board.addVehicle(new Vehicle("G", 2, Orientation.VERTICAL, 4, 0));
-            }
-            case 4 -> {
-                board.addVehicle(new Vehicle("X", 2, Orientation.HORIZONTAL, 2, 0));
-                board.addVehicle(new Vehicle("A", 3, Orientation.VERTICAL, 0, 3));
-                board.addVehicle(new Vehicle("B", 3, Orientation.VERTICAL, 0, 5));
-                board.addVehicle(new Vehicle("C", 2, Orientation.HORIZONTAL, 3, 2));
-                board.addVehicle(new Vehicle("D", 2, Orientation.VERTICAL, 4, 2));
-                board.addVehicle(new Vehicle("E", 3, Orientation.HORIZONTAL, 5, 3));
-            }
-            case 5 -> {
-                board.addVehicle(new Vehicle("X", 2, Orientation.HORIZONTAL, 2, 1));
-                board.addVehicle(new Vehicle("A", 2, Orientation.VERTICAL, 0, 1));
-                board.addVehicle(new Vehicle("B", 2, Orientation.HORIZONTAL, 0, 2));
-                board.addVehicle(new Vehicle("C", 3, Orientation.VERTICAL, 1, 4));
-                board.addVehicle(new Vehicle("D", 2, Orientation.HORIZONTAL, 3, 0));
-                board.addVehicle(new Vehicle("E", 2, Orientation.VERTICAL, 4, 3));
-                board.addVehicle(new Vehicle("F", 2, Orientation.HORIZONTAL, 4, 4));
-            }
-            default -> {
-                board.addVehicle(new Vehicle("X", 2, Orientation.HORIZONTAL, 2, 0));
-                board.addVehicle(new Vehicle("A", 3, Orientation.VERTICAL, 0, 2));
-                board.addVehicle(new Vehicle("B", 2, Orientation.HORIZONTAL, 0, 3));
-                board.addVehicle(new Vehicle("C", 2, Orientation.VERTICAL, 1, 5));
-                board.addVehicle(new Vehicle("D", 2, Orientation.HORIZONTAL, 3, 1));
-                board.addVehicle(new Vehicle("E", 3, Orientation.VERTICAL, 3, 4));
-                board.addVehicle(new Vehicle("F", 2, Orientation.HORIZONTAL, 5, 0));
-            }
-        }
-
-        return board;
-    }
-
-    // Véletlenszerű pályagenerátor minden új játékhoz
-    public static GameBoard generateRandomLevel() {
-        return buildRandomBoard(5, 3, 70);
-    }
-
-    // Impossible módhoz sűrű, sok kamionos dugót generálunk
-    private static GameBoard generateImpossibleLevel() {
-        return buildRandomBoard(9, 2, 45);
-    }
-
-    // Közös belső generáló metódus a különböző sűrűségű véletlen pályákhoz
-    private static GameBoard buildRandomBoard(int minExtraVehicles, int extraRange, int carProbability) {
-        GameBoard board = new GameBoard(6, 6);
-
-        // A piros főautó mindig a 2-es sor bal feléről indul
-        int redStartCol = RANDOM.nextInt(3);
-        board.addVehicle(new Vehicle("X", 2, Orientation.HORIZONTAL, 2, redStartCol));
-
-        // Teszünk elé legalább egy függőleges autót, hogy ne lehessen egyből kisétálni
-        int blockerCol = redStartCol + 2 + RANDOM.nextInt(4 - redStartCol);
-        int blockerRow = RANDOM.nextInt(3);
-        board.addVehicle(new Vehicle("A", 2, Orientation.VERTICAL, blockerRow, blockerCol));
-
-        String[] possibleIds = {"B", "C", "D", "E", "F", "G", "H", "I", "J", "K"};
-        int targetVehicles = Math.min(possibleIds.length, minExtraVehicles + RANDOM.nextInt(extraRange));
-        int addedCount = 0;
+        char nextId = 'E';
         int attempts = 0;
-
-        // Maximum 300 próbálkozásból megpróbáljuk elhelyezni a járműveket átfedés nélkül
-        while (addedCount < targetVehicles && attempts < 300) {
+        while (vehicles.size() < 4 + extraObstacles && attempts < 300) {
             attempts++;
-
             Orientation orientation = RANDOM.nextBoolean() ? Orientation.HORIZONTAL : Orientation.VERTICAL;
-            int length = (RANDOM.nextInt(100) < carProbability) ? 2 : 3;
+            int length = RANDOM.nextBoolean() ? 2 : 3;
+            int maxRow = orientation == Orientation.VERTICAL ? GameBoard.DEFAULT_ROWS - length : GameBoard.DEFAULT_ROWS - 1;
+            int maxCol = orientation == Orientation.HORIZONTAL ? GameBoard.DEFAULT_COLS - length : GameBoard.DEFAULT_COLS - 1;
 
-            int maxRow = (orientation == Orientation.VERTICAL) ? (6 - length) : 5;
-            int maxCol = (orientation == Orientation.HORIZONTAL) ? (6 - length) : 5;
+            int r = RANDOM.nextInt(maxRow + 1);
+            int c = RANDOM.nextInt(maxCol + 1);
 
-            int row = RANDOM.nextInt(maxRow + 1);
-            int col = RANDOM.nextInt(maxCol + 1);
-
-            // A 2-es sorba nem rakunk másik vízszintes járművet, mert az eltorlaszolná a kijáratot
-            if (orientation == Orientation.HORIZONTAL && row == 2) {
+            // Ne rakjunk vízszintes autót a két célsorba, hogy megoldható maradjon
+            if (orientation == Orientation.HORIZONTAL && (r == GameBoard.PLAYER_A_EXIT_ROW || r == GameBoard.PLAYER_B_EXIT_ROW)) {
                 continue;
             }
 
-            if (canPlaceVehicle(board, row, col, length, orientation)) {
-                board.addVehicle(new Vehicle(possibleIds[addedCount], length, orientation, row, col));
-                addedCount++;
+            if (isAreaFree(vehicles, r, c, length, orientation)) {
+                vehicles.add(new Vehicle(String.valueOf(nextId), r, c, length, orientation));
+                nextId++;
+                if (nextId > 'Z') {
+                    break;
+                }
             }
         }
-
-        System.out.println(">> Generated board with " + (addedCount + 2) + " vehicles!");
-        return board;
+        return new GameBoard(vehicles);
     }
 
-    // Megnézi a foglaltsági térképen, hogy az új jármű minden mezője üres-e
-    private static boolean canPlaceVehicle(GameBoard board, int row, int col, int length, Orientation orientation) {
-        String[][] map = board.buildOccupiedMap();
+    private static boolean isAreaFree(List<Vehicle> existing, int row, int col, int length, Orientation orientation) {
         for (int i = 0; i < length; i++) {
-            int r = (orientation == Orientation.HORIZONTAL) ? row : row + i;
-            int c = (orientation == Orientation.HORIZONTAL) ? col + i : col;
-            if (map[r][c] != null) {
-                return false;
+            int checkR = orientation == Orientation.VERTICAL ? row + i : row;
+            int checkC = orientation == Orientation.HORIZONTAL ? col + i : col;
+            for (Vehicle v : existing) {
+                for (int j = 0; j < v.getLength(); j++) {
+                    int vr = v.getOrientation() == Orientation.VERTICAL ? v.getRow() + j : v.getRow();
+                    int vc = v.getOrientation() == Orientation.HORIZONTAL ? v.getCol() + j : v.getCol();
+                    if (vr == checkR && vc == checkC) {
+                        return false;
+                    }
+                }
             }
         }
         return true;

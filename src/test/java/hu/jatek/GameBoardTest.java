@@ -1,55 +1,46 @@
 package hu.jatek;
 
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class GameBoardTest {
 
-    private GameBoard board;
-
-    @BeforeEach
-    void setUp() {
-        board = new GameBoard(6, 6);
-    }
-
     @Test
-    @DisplayName("Jármű keresése azonosító alapján (kis- és nagybetű függetlenül)")
-    void testFindVehicleById() {
-        Vehicle redCar = new Vehicle("X", 2, Orientation.HORIZONTAL, 2, 0);
-        board.addVehicle(redCar);
-
-        assertEquals(redCar, board.findVehicleById("X"));
-        assertEquals(redCar, board.findVehicleById("x"));
-        assertNull(board.findVehicleById("Z"));
-    }
-
-    @Test
-    @DisplayName("Foglaltsági térkép pontosan jelöli a járművek helyét")
-    void testBuildOccupiedMap() {
-        board.addVehicle(new Vehicle("X", 2, Orientation.HORIZONTAL, 2, 1));
-        board.addVehicle(new Vehicle("A", 3, Orientation.VERTICAL, 0, 4));
-
-        String[][] map = board.buildOccupiedMap();
-
-        assertEquals("X", map[2][1]);
-        assertEquals("X", map[2][2]);
-        assertEquals("A", map[0][4]);
-        assertEquals("A", map[1][4]);
-        assertEquals("A", map[2][4]);
-        assertNull(map[0][0]);
-    }
-
-    @Test
-    @DisplayName("Győzelmi feltétel csak akkor igaz, ha az X autó a jobb szélen van")
-    void testIsGameWon() {
-        Vehicle redCar = new Vehicle("X", 2, Orientation.HORIZONTAL, 2, 2);
-        board.addVehicle(redCar);
-
-        assertFalse(board.isGameWon());
-        redCar.setCol(4);
+    @DisplayName("A jatekos gyoz, ha az A auto eleri a jobb oldali kijaratot (10. oszlop, 2 hossz)")
+    void testPlayerAWins() {
+        Vehicle carA = new Vehicle("A", 2, 10, 2, Orientation.HORIZONTAL);
+        GameBoard board = new GameBoard(List.of(carA));
+        assertTrue(board.hasPlayerAWon());
         assertTrue(board.isGameWon());
+    }
+
+    @Test
+    @DisplayName("Az AI gyoz, ha a B auto eleri a bal oldali kijaratot (0. oszlop)")
+    void testPlayerBWins() {
+        Vehicle carB = new Vehicle("B", 3, 0, 2, Orientation.HORIZONTAL);
+        GameBoard board = new GameBoard(List.of(carB));
+        assertTrue(board.hasPlayerBWon());
+        assertTrue(board.isGameWon());
+    }
+
+    @Test
+    @DisplayName("Foglaltsagi terkep es Value Object metodusok ellenorzese")
+    void testOccupancyGridAndValueObjects() {
+        Vehicle v1 = new Vehicle("A", 2, 1, 2, Orientation.HORIZONTAL);
+        Vehicle v2 = new Vehicle("A", 2, 1, 2, Orientation.HORIZONTAL);
+        assertEquals(v1, v2);
+        assertEquals(v1.hashCode(), v2.hashCode());
+        assertTrue(v1.toString().contains("A"));
+
+        GameBoard board = new GameBoard(List.of(v1));
+        char[][] grid = board.getOccupancyGrid();
+        assertEquals('A', grid[2][1]);
+        assertEquals('A', grid[2][2]);
+        assertEquals('.', grid[0][0]);
+        assertNotNull(board.renderBoard());
     }
 }
