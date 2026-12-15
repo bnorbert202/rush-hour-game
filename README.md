@@ -47,4 +47,8 @@ A projekt a **Clean Code** és a **Single Responsibility (SRP)** elvek mentén �
 A projekt fordítása, a JUnit + Mockito tesztek futtatása és a futtatható JAR csomag elkészítése:
 
 ```Terminal
+<<<<<<< HEAD
 .\mvnw clean package
+=======
+.\mvnw clean package
+>>>>>>> f2ac15a (Refactor Game startup to always generate levels, add global exit and full Javadoc comments)

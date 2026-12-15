@@ -64,14 +64,13 @@ class PersistenceAndGameTest {
         BoardFileManager mockFileManager = mock(BoardFileManager.class);
         HighScoreRepository mockRepo = mock(HighScoreRepository.class);
 
-        // Az A autó már a belső 9. oszlopban áll, 1 lépésre a győzelmi 10. oszloptól
         when(mockFileManager.loadFromFile(anyString())).thenReturn(List.of(
                 new Vehicle("A", 2, 9, 2, Orientation.HORIZONTAL),
                 new Vehicle("B", 3, 9, 2, Orientation.HORIZONTAL)
         ));
 
-        // Szimulált bemenet: név = Player, mód = 1 (fájl), AI = n, lépés = A 3 11 (győzelem!)
-        String simulatedInput = "Player\n1\nn\nA 3 11\n";
+        // Bemenet: név = Player, nehézség = 1, AI = n, pálya betöltése = load teszt.txt, nyerő lépés = A 3 11
+        String simulatedInput = "Player\n1\nn\nload teszt.txt\nA 3 11\n";
         Scanner scanner = new Scanner(simulatedInput);
 
         Game game = new Game(new MovementValidator(), mockFileManager, mockRepo, scanner);
@@ -79,5 +78,19 @@ class PersistenceAndGameTest {
 
         verify(mockRepo, times(1)).recordWin("Player");
         verify(mockRepo, atLeastOnce()).getTopScores(anyInt());
+    }
+
+    @Test
+    @DisplayName("Bármikori 'exit' parancsra azonnal kilép a játék")
+    void testImmediateExitAtAnyPrompt() {
+        BoardFileManager mockFileManager = mock(BoardFileManager.class);
+        HighScoreRepository mockRepo = mock(HighScoreRepository.class);
+
+        // Kilépés rögtön a nehézségi szint bekérésénél
+        Scanner scanner = new Scanner("Player\nexit\n");
+        Game game = new Game(new MovementValidator(), mockFileManager, mockRepo, scanner);
+
+        assertDoesNotThrow(game::start);
+        verify(mockRepo, never()).recordWin(anyString());
     }
 }
